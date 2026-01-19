@@ -1,0 +1,767 @@
+<!doctype html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>PinkDrop অ্যাডমিন ড্যাশবোর্ড</title>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+  <script src="firebase-config.js"></script>
+  <script>
+    if(window.FIREBASE_CONFIG && window.firebase){
+      try{ firebase.initializeApp(window.FIREBASE_CONFIG); }
+      catch(e){ console.warn('Firebase init:', e); }
+    }
+  </script>
+  <script src="app.js" defer></script>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin:0; font-family:'Segoe UI','Roboto',sans-serif; background:#f5f5f5; color:#111; }
+    header { background:linear-gradient(90deg,#ff5aa2,#ff77b3); color:#fff; padding:16px 20px; 
+      display:flex; justify-content:space-between; align-items:center; box-shadow:0 2px 8px rgba(0,0,0,0.1); 
+      position: sticky; top: 0; z-index: 100; }
+    .logo-area { display:flex; gap:12px; align-items:center; }
+    .logo { width:40px; height:40px; background:#fff; border-radius:8px; color:#ff5aa2; 
+      display:flex; align-items:center; justify-content:center; font-weight:700; font-size:14px; }
+    .header-title { font-weight:700; font-size:16px; }
+    .header-sub { font-size:12px; opacity:0.9; }
+    .header-controls { display:flex; gap:10px; align-items:center; }
+    .lang-select { padding:6px 10px; border-radius:8px; border:1px solid rgba(255,255,255,0.3); 
+      background:rgba(255,255,255,0.1); color:#fff; font-weight:700; cursor:pointer; font-size:12px; }
+    .lang-select option { color:#111; }
+    .btn-logout { background:#fff; color:#ff5aa2; border:0; padding:6px 12px; 
+      border-radius:6px; cursor:pointer; font-weight:700; font-size:12px; transition:all 0.3s; }
+    .btn-logout:hover { transform:scale(1.05); }
+
+    .dashboard { display:grid; grid-template-columns: repeat(4, 1fr); gap:12px; padding:16px 20px; }
+    .stat-card { background:#fff; padding:16px; border-radius:12px; box-shadow:0 2px 8px rgba(0,0,0,0.05); 
+      text-align:center; border-top:3px solid #ff5aa2; }
+    .stat-number { font-size:28px; font-weight:700; color:#ff5aa2; margin:8px 0; }
+    .stat-label { font-size:12px; color:#666; }
+
+    .container { padding:16px 20px; max-width:1400px; margin:0 auto; }
+    .tabs { display:flex; gap:8px; margin-bottom:16px; border-bottom:2px solid #eee; overflow-x:auto; }
+    .tab-btn { background:none; border:none; padding:10px 14px; cursor:pointer; font-weight:600; 
+      color:#999; border-bottom:3px solid transparent; transition:all 0.3s; font-size:13px; white-space:nowrap; }
+    .tab-btn.active { color:#ff5aa2; border-bottom-color:#ff5aa2; }
+    .tab-content { display:none; }
+    .tab-content.active { display:block; }
+
+    .card { background:#fff; border-radius:12px; padding:16px; margin-bottom:12px; 
+      box-shadow:0 2px 8px rgba(0,0,0,0.05); }
+    .card h3 { margin:0 0 12px 0; font-size:16px; color:#111; }
+    .form-group { margin-bottom:12px; }
+    .form-group label { display:block; font-weight:600; margin-bottom:4px; font-size:12px; color:#666; }
+    input, select, textarea { width:100%; padding:8px 10px; border:1px solid #ddd; border-radius:6px; 
+      font-family:inherit; font-size:12px; }
+    textarea { min-height:80px; resize:vertical; }
+    .form-row { display:grid; grid-template-columns: 1fr 1fr; gap:12px; }
+
+    .btn { background:#ff5aa2; color:#fff; border:0; padding:8px 12px; border-radius:6px; 
+      cursor:pointer; font-weight:600; font-size:12px; transition:all 0.3s; }
+    .btn:hover { background:#ff3d85; }
+    .btn-secondary { background:#7c3aed; }
+    .btn-secondary:hover { background:#6d28d9; }
+    .btn-danger { background:#ff6b89; }
+    .btn-danger:hover { background:#ff5273; }
+
+    .table-wrapper { overflow-x:auto; }
+    table { width:100%; border-collapse:collapse; font-size:12px; }
+    th { background:#f5f5f5; padding:8px 10px; text-align:left; font-weight:600; 
+      color:#666; border-bottom:1px solid #ddd; }
+    td { padding:8px 10px; border-bottom:1px solid #eee; }
+    tr:hover { background:#fffbfe; }
+
+    .product-row { display:flex; gap:8px; align-items:center; padding:8px; background:#f9f9f9; 
+      border-radius:8px; margin-bottom:8px; }
+    .product-row img { width:48px; height:48px; border-radius:6px; object-fit:cover; }
+    .product-info { flex:1; }
+    .product-info strong { font-size:12px; display:block; margin-bottom:2px; }
+    .product-info .small { font-size:11px; color:#666; }
+
+    .stat-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px; }
+    .badge { display:inline-block; padding:2px 6px; border-radius:4px; font-size:11px; font-weight:600; }
+    .badge-success { background:#d1fae5; color:#065f46; }
+    .badge-warning { background:#fef08a; color:#854d0e; }
+    .badge-danger { background:#fee2e2; color:#991b1b; }
+
+    @media (max-width:1024px) {
+      .dashboard { grid-template-columns: 1fr 1fr; }
+      .form-row { grid-template-columns: 1fr; }
+      .stat-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width:600px) {
+      .dashboard { grid-template-columns: 1fr; }
+      header { flex-wrap:wrap; gap:8px; }
+      .tabs { gap:4px; }
+      .tab-btn { padding:8px 10px; font-size:11px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- মেইন ড্যাশবোর্ড -->
+  <div id="dashboardPanel" style="display:block">
+    <header>
+      <div class="logo-area">
+        <div class="logo">PD</div>
+        <div>
+          <div class="header-title" id="headerTitle">PinkDrop অ্যাডমিন</div>
+          <div class="header-sub" id="headerSub">বিক্রেতা ড্যাশবোর্ড</div>
+        </div>
+      </div>
+      <div class="header-controls">
+        <a href="admin-users.html" style="color:#fff;text-decoration:none;padding:8px 16px;background:rgba(255,255,255,0.2);border-radius:8px;font-weight:700;border:1px solid rgba(255,255,255,0.3);cursor:pointer;transition:all .2s" onmouseover="this.style.background='rgba(255,255,255,0.3)'" onmouseout="this.style.background='rgba(255,255,255,0.2)'">👥 ইউজার</a>
+        <select id="adminLang" class="lang-select" onchange="adminSetLang(this.value)">
+          <option value="bn">বাংলা</option>
+          <option value="en">English</option>
+          <option value="hi">हिंदी</option>
+        </select>
+        <button class="btn-logout" onclick="logoutAdmin()" id="logoutBtn">লগ আউট</button>
+      </div>
+    </header>
+
+    <!-- পরিসংখ্যান -->
+    <div class="dashboard">
+      <div class="stat-card">
+        <div class="stat-label" id="label1">মোট বিক্রয়</div>
+        <div class="stat-number" id="stat1">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label" id="label2">আজ অর্ডার</div>
+        <div class="stat-number" id="stat2">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label" id="label3">পণ্য</div>
+        <div class="stat-number" id="stat3">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label" id="label4">অপেক্ষমাণ</div>
+        <div class="stat-number" id="stat4">0</div>
+      </div>
+    </div>
+
+    <!-- ট্যাব মেনু -->
+    <div class="container">
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('products', this)" id="tabProducts">📦 পণ্য</button>
+        <button class="tab-btn" onclick="switchTab('orders', this)" id="tabOrders">📋 অর্ডার</button>
+        <button class="tab-btn" onclick="switchTab('report', this)" id="tabReport">📊 রিপোর্ট</button>
+        <button class="tab-btn" onclick="switchTab('customers', this)" id="tabCustomers">👥 গ্রাহক</button>
+        <button class="tab-btn" onclick="switchTab('inventory', this)" id="tabInventory">📦 ইনভেন্টরি</button>
+        <button class="tab-btn" onclick="switchTab('finance', this)" id="tabFinance">💰 আর্থিক</button>
+        <button class="tab-btn" onclick="switchTab('marketing', this)" id="tabMarketing">📣 প্রচার</button>
+      </div>
+
+      <!-- পণ্য ট্যাব -->
+      <div id="tab-products" class="tab-content active">
+        <div class="card">
+          <h3 id="addProductTitle">পণ্য যোগ করুন</h3>
+          <div class="form-row">
+            <div class="form-group">
+              <label id="lblPName">পণ্যের নাম</label>
+              <input id="p_name" placeholder="যেমন: শার্ট" />
+            </div>
+            <div class="form-group">
+              <label id="lblPPrice">দাম</label>
+              <input id="p_price" placeholder="$12.99" />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label id="lblPCountry">দেশ/উৎস</label>
+              <input id="p_country" placeholder="চীন" />
+            </div>
+            <div class="form-group">
+              <label id="lblPSizes">সাইজ</label>
+              <input id="p_sizes" placeholder="XS, S, M, L, XL" />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label id="lblPStock">স্টক সংখ্যা</label>
+              <input id="p_stock" type="number" min="0" placeholder="50" value="0" />
+            </div>
+            <div class="form-group">
+              <label id="lblMinStock">ন্যূনতম স্টক সতর্কতা</label>
+              <input id="p_min_stock" type="number" min="0" placeholder="5" value="5" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label id="lblPImg">ছবির লিঙ্ক</label>
+            <input id="p_img" placeholder="https://..." />
+          </div>
+          <div class="form-group">
+            <label id="lblPDetails">বিস্তারিত</label>
+            <textarea id="p_details" placeholder="পণ্যের বৈশিষ্ট্য..."></textarea>
+          </div>
+          <div class="form-group">
+            <label id="lblPLink">ভিডিও লিঙ্ক</label>
+            <input id="p_link" placeholder="https://youtube.com/..." />
+          </div>
+          <div style="display:flex;gap:8px">
+            <button class="btn" onclick="saveProduct()" id="saveProductBtn">💾 সংরক্ষণ</button>
+            <button class="btn btn-secondary" onclick="clearProductForm()" id="clearBtn">পরিষ্কার</button>
+            <button class="btn btn-secondary" onclick="syncFromFirebase()" id="syncBtn">🔄 সিঙ্ক</button>
+          </div>
+          <input id="p_id" type="hidden" />
+        </div>
+        <div class="card">
+          <h3 id="productsListTitle">পণ্য তালিকা</h3>
+          <div id="plist"></div>
+        </div>
+      </div>
+
+      <!-- অর্ডার ট্যাব -->
+      <div id="tab-orders" class="tab-content">
+        <div class="card">
+          <h3 id="ordersTitle">সব অর্ডার</h3>
+          <div id="orders"></div>
+        </div>
+      </div>
+
+      <!-- রিপোর্ট ট্যাব -->
+      <div id="tab-report" class="tab-content">
+        <div class="stat-grid">
+          <div class="card">
+            <h3 id="monthlySalesTitle">মাসিক বিক্রয়</h3>
+            <div id="monthlySalesContent" style="font-size:12px;line-height:1.8"></div>
+          </div>
+          <div class="card">
+            <h3 id="paymentMethodTitle">পেমেন্ট পদ্ধতি</h3>
+            <div id="paymentMethodsContent" style="font-size:12px;line-height:1.8"></div>
+          </div>
+        </div>
+        <div class="card">
+          <h3 id="topProductsTitle">জনপ্রিয় পণ্য</h3>
+          <div id="topProducts"></div>
+        </div>
+      </div>
+
+      <!-- গ্রাহক ট্যাব -->
+      <div id="tab-customers" class="tab-content">
+        <div class="card">
+          <h3 id="customersTitle">গ্রাহক তালিকা</h3>
+          <div class="table-wrapper">
+            <table>
+              <thead>
+                <tr>
+                  <th id="thName">নাম</th>
+                  <th id="thEmail">ইমেইল</th>
+                  <th id="thPhone">ফোন</th>
+                  <th id="thOrders">অর্ডার</th>
+                  <th id="thTotal">মোট</th>
+                </tr>
+              </thead>
+              <tbody id="customersList"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ইনভেন্টরি ট্যাব -->
+      <div id="tab-inventory" class="tab-content">
+        <div class="card">
+          <h3>📦 স্টক ম্যানেজমেন্ট</h3>
+          <div style="margin-bottom:16px">
+            <div class="stat-grid">
+              <div style="background:#fff8fe;padding:12px;border-radius:8px;border-left:3px solid #ff5aa2">
+                <div style="font-size:12px;color:#666">মোট স্টক মূল্য</div>
+                <div style="font-size:20px;font-weight:700;color:#ff5aa2" id="totalStockValue">$0</div>
+              </div>
+              <div style="background:#fef3c7;padding:12px;border-radius:8px;border-left:3px solid #f59e0b">
+                <div style="font-size:12px;color:#666">কম স্টক সতর্কতা</div>
+                <div style="font-size:20px;font-weight:700;color:#f59e0b" id="lowStockCount">0</div>
+              </div>
+            </div>
+          </div>
+          <div id="inventoryList" style="font-size:12px"></div>
+        </div>
+      </div>
+
+      <!-- আর্থিক ট্যাব -->
+      <div id="tab-finance" class="tab-content">
+        <div class="card">
+          <h3>💰 আর্থিক বিবরণ</h3>
+          <div class="stat-grid">
+            <div style="background:#dbeafe;padding:12px;border-radius:8px;border-left:3px solid #3b82f6">
+              <div style="font-size:12px;color:#666">মোট আয়</div>
+              <div style="font-size:20px;font-weight:700;color:#3b82f6" id="totalRevenue">$0</div>
+            </div>
+            <div style="background:#dcfce7;padding:12px;border-radius:8px;border-left:3px solid #22c55e">
+              <div style="font-size:12px;color:#666">এই মাসের আয়</div>
+              <div style="font-size:20px;font-weight:700;color:#22c55e" id="monthRevenue">$0</div>
+            </div>
+          </div>
+          <div style="margin-top:12px;padding:12px;background:#f5f5f5;border-radius:8px">
+            <div style="font-weight:600;margin-bottom:8px">পেমেন্ট পদ্ধতি বিতরণ</div>
+            <div id="paymentBreakdown" style="font-size:12px;line-height:1.8"></div>
+          </div>
+          <div style="margin-top:12px;padding:12px;background:#f5f5f5;border-radius:8px">
+            <div style="font-weight:600;margin-bottom:8px">সাপ্তাহিক আয় ট্রেন্ড</div>
+            <div id="weeklyTrend" style="font-size:12px;line-height:1.8"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- প্রচার ট্যাব -->
+      <div id="tab-marketing" class="tab-content">
+        <div class="card">
+          <h3>📣 প্রচার এবং অফার</h3>
+          <div style="background:#f5f5f5;padding:12px;border-radius:8px;margin-bottom:12px">
+            <div style="font-weight:600;margin-bottom:8px">অফার কোড তৈরি করুন</div>
+            <div class="form-row">
+              <div class="form-group">
+                <label>কোড নাম</label>
+                <input id="coupon_code" placeholder="যেমন: SUMMER20" />
+              </div>
+              <div class="form-group">
+                <label>ছাড় % (শতাংশ)</label>
+                <input id="coupon_discount" type="number" min="0" max="100" placeholder="20" />
+              </div>
+            </div>
+            <button class="btn" onclick="createCoupon()">কোড তৈরি করুন</button>
+            <div id="couponList" style="margin-top:12px;font-size:12px;line-height:1.8"></div>
+          </div>
+          <div style="background:#f5f5f5;padding:12px;border-radius:8px">
+            <div style="font-weight:600;margin-bottom:8px">জনপ্রিয় পণ্য প্রচার</div>
+            <div id="popularProducts" style="font-size:12px;line-height:1.8"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ভাষা সেটিংস
+    const ADMIN_LANG_STRINGS = {
+      bn: {
+        headerTitle: 'PinkDrop অ্যাডমিন',
+        headerSub: 'বিক্রেতা ড্যাশবোর্ড',
+        loginTitle: 'অ্যাডমিন লগইন',
+        demoPass: 'পাসওয়ার্ড: ratan@2026',
+        loginBtn: 'লগইন করুন',
+        logoutBtn: 'লগ আউট',
+        label1: 'মোট বিক্রয়',
+        label2: 'আজ অর্ডার',
+        label3: 'পণ্য',
+        label4: 'অপেক্ষমাণ',
+        tabProducts: '📦 পণ্য',
+        tabOrders: '📋 অর্ডার',
+        tabReport: '📊 রিপোর্ট',
+        tabCustomers: '👥 গ্রাহক',
+        addProductTitle: 'পণ্য যোগ করুন',
+        lblPName: 'পণ্যের নাম',
+        lblPPrice: 'দাম',
+        lblPCountry: 'দেশ/উৎস',
+        lblPSizes: 'সাইজ',
+        lblPImg: 'ছবির লিঙ্ক',
+        lblPDetails: 'বিস্তারিত',
+        saveProductBtn: '💾 সংরক্ষণ',
+        clearBtn: 'পরিষ্কার',
+        syncBtn: '🔄 সিঙ্ক',
+        productsListTitle: 'পণ্য তালিকা',
+        ordersTitle: 'সব অর্ডার',
+        monthlySalesTitle: 'মাসিক বিক্রয়',
+        paymentMethodTitle: 'পেমেন্ট পদ্ধতি',
+        topProductsTitle: 'জনপ্রিয় পণ্য',
+        customersTitle: 'গ্রাহক তালিকা',
+        thName: 'নাম',
+        thEmail: 'ইমেইল',
+        thPhone: 'ফোন',
+        thOrders: 'অর্ডার',
+        thTotal: 'মোট'
+      },
+      en: {
+        headerTitle: 'PinkDrop Admin',
+        headerSub: 'Seller Dashboard',
+        loginTitle: 'Admin Login',
+        demoPass: 'Password: ratan@2026',
+        loginBtn: 'Login',
+        logoutBtn: 'Logout',
+        label1: 'Total Sales',
+        label2: 'Today Orders',
+        label3: 'Products',
+        label4: 'Pending',
+        tabProducts: '📦 Products',
+        tabOrders: '📋 Orders',
+        tabReport: '📊 Report',
+        tabCustomers: '👥 Customers',
+        addProductTitle: 'Add Product',
+        lblPName: 'Product Name',
+        lblPPrice: 'Price',
+        lblPCountry: 'Country',
+        lblPSizes: 'Sizes',
+        lblPImg: 'Image Link',
+        lblPDetails: 'Details',
+        saveProductBtn: '💾 Save',
+        clearBtn: 'Clear',
+        syncBtn: '🔄 Sync',
+        productsListTitle: 'Products List',
+        ordersTitle: 'All Orders',
+        monthlySalesTitle: 'Monthly Sales',
+        paymentMethodTitle: 'Payment Method',
+        topProductsTitle: 'Top Products',
+        customersTitle: 'Customer List',
+        thName: 'Name',
+        thEmail: 'Email',
+        thPhone: 'Phone',
+        thOrders: 'Orders',
+        thTotal: 'Total'
+      },
+      hi: {
+        headerTitle: 'PinkDrop व्यवस्थापक',
+        headerSub: 'विक्रेता डैशबोर्ड',
+        loginTitle: 'व्यवस्थापक लॉगिन',
+        demoPass: 'पासवर्ड: ratan@2026',
+        loginBtn: 'लॉग इन',
+        logoutBtn: 'लॉग आउट',
+        label1: 'कुल बिक्री',
+        label2: 'आज के ऑर्डर',
+        label3: 'उत्पाद',
+        label4: 'लंबित',
+        tabProducts: '📦 उत्पाद',
+        tabOrders: '📋 आदेश',
+        tabReport: '📊 रिपोर्ट',
+        tabCustomers: '👥 ग्राहक',
+        addProductTitle: 'उत्पाद जोड़ें',
+        lblPName: 'उत्पाद का नाम',
+        lblPPrice: 'कीमत',
+        lblPCountry: 'देश',
+        lblPSizes: 'आकार',
+        lblPImg: 'छवि लिंक',
+        lblPDetails: 'विवरण',
+        saveProductBtn: '💾 सहेजें',
+        clearBtn: 'साफ़ करें',
+        syncBtn: '🔄 सिंक',
+        productsListTitle: 'उत्पाद सूची',
+        ordersTitle: 'सभी आदेश',
+        monthlySalesTitle: 'मासिक बिक्री',
+        paymentMethodTitle: 'भुगतान विधि',
+        topProductsTitle: 'शीर्ष उत्पाद',
+        customersTitle: 'ग्राहक सूची',
+        thName: 'नाम',
+        thEmail: 'ईमेल',
+        thPhone: 'फोन',
+        thOrders: 'आदेश',
+        thTotal: 'कुल'
+      }
+    };
+
+    let ADMIN_LANG_CURRENT = localStorage.getItem('admin_lang') || 'bn';
+
+    function adminSetLang(lang) {
+      ADMIN_LANG_CURRENT = lang;
+      localStorage.setItem('admin_lang', lang);
+      updateAdminTexts();
+      renderAdminProducts();
+      renderAdminOrders();
+      renderSalesReport();
+      renderCustomers();
+    }
+
+    function updateAdminTexts() {
+      const t = ADMIN_LANG_STRINGS[ADMIN_LANG_CURRENT] || ADMIN_LANG_STRINGS.bn;
+      Object.keys(t).forEach(key => {
+        const el = document.getElementById(key);
+        if (el) el.textContent = t[key];
+      });
+      document.getElementById('adminLang').value = ADMIN_LANG_CURRENT;
+    }
+
+    function switchTab(tab, btn) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+      document.getElementById('tab-' + tab).classList.add('active');
+      btn.classList.add('active');
+    }
+
+    function clearProductForm() {
+      document.getElementById('p_id').value = '';
+      document.getElementById('p_name').value = '';
+      document.getElementById('p_price').value = '';
+      document.getElementById('p_img').value = '';
+      document.getElementById('p_country').value = '';
+      document.getElementById('p_details').value = '';
+      document.getElementById('p_link').value = '';
+      document.getElementById('p_sizes').value = '';
+      document.getElementById('p_stock').value = '0';
+      document.getElementById('p_min_stock').value = '5';
+    }
+
+    function editProduct(id){ 
+      const p = DB.products().find(x=>x.id===id); 
+      if(!p) return; 
+      document.getElementById('p_id').value = p.id; 
+      document.getElementById('p_name').value = p.name; 
+      document.getElementById('p_price').value = p.price; 
+      document.getElementById('p_img').value = p.img; 
+      document.getElementById('p_country').value = p.country; 
+      document.getElementById('p_details').value = p.details; 
+      document.getElementById('p_link').value = p.link || ''; 
+      document.getElementById('p_sizes').value = p.sizes || ''; 
+      document.getElementById('p_stock').value = p.stock || 0;
+      document.getElementById('p_min_stock').value = p.min_stock || 5;
+    }
+
+    function renderInventory() {
+      const products = DB.products();
+      let totalValue = 0;
+      let lowStockCount = 0;
+      let html = '<div style="display:grid;gap:8px">';
+      
+      products.forEach(p => {
+        const price = parseFloat(p.price.replace(/[^\d.]/g, '')) || 0;
+        const stockValue = price * (p.stock || 0);
+        totalValue += stockValue;
+        
+        const isLowStock = (p.stock || 0) < (p.min_stock || 5);
+        if (isLowStock) lowStockCount++;
+        
+        const statusColor = isLowStock ? '#f59e0b' : '#22c55e';
+        const statusIcon = isLowStock ? '⚠️' : '✓';
+        
+        html += `<div style="padding:8px;background:${isLowStock?'#fffbeb':'#f0fdf4'};border-radius:8px;border-left:3px solid ${statusColor};display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <strong style="font-size:12px">${p.name}</strong>
+            <div style="font-size:11px;color:#666">স্টক: ${p.stock || 0} (ন্যূনতম: ${p.min_stock || 5})</div>
+          </div>
+          <div style="text-align:right;font-size:11px">
+            <div>${statusIcon}</div>
+            <div style="color:#666">$${stockValue.toFixed(2)}</div>
+          </div>
+        </div>`;
+      });
+      
+      html += '</div>';
+      document.getElementById('inventoryList').innerHTML = html;
+      document.getElementById('totalStockValue').textContent = '$' + totalValue.toFixed(2);
+      document.getElementById('lowStockCount').textContent = lowStockCount;
+    }
+
+    function renderFinance() {
+      const orders = DB.orders();
+      let totalRevenue = 0;
+      let monthRevenue = 0;
+      
+      const currentMonth = new Date().toISOString().slice(0, 7);
+      
+      orders.forEach(o => {
+        const amount = o.converted_total || 0;
+        totalRevenue += amount;
+        if (o.created.startsWith(currentMonth)) monthRevenue += amount;
+      });
+      
+      document.getElementById('totalRevenue').textContent = '$' + totalRevenue.toFixed(2);
+      document.getElementById('monthRevenue').textContent = '$' + monthRevenue.toFixed(2);
+      
+      // পেমেন্ট পদ্ধতি
+      const paymentData = {};
+      orders.forEach(o => {
+        paymentData[o.payment] = (paymentData[o.payment] || 0) + (o.converted_total || 0);
+      });
+      
+      let paymentHTML = '';
+      Object.entries(paymentData).forEach(([method, amount]) => {
+        paymentHTML += `<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #eee"><span>${method}</span><strong>$${amount.toFixed(2)}</strong></div>`;
+      });
+      document.getElementById('paymentBreakdown').innerHTML = paymentHTML || '<div style="color:#999">কোন ডেটা নেই</div>';
+      
+      // সাপ্তাহিক ট্রেন্ড
+      const weeklyData = {};
+      const today = new Date();
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date(today);
+        d.setDate(d.getDate() - i);
+        const key = d.toISOString().slice(5, 10);
+        weeklyData[key] = 0;
+      }
+      
+      orders.forEach(o => {
+        const key = o.created.slice(5, 10);
+        if (weeklyData.hasOwnProperty(key)) {
+          weeklyData[key] += o.converted_total || 0;
+        }
+      });
+      
+      let weeklyHTML = '';
+      Object.entries(weeklyData).forEach(([date, amount]) => {
+        weeklyHTML += `<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #eee"><span>${date}</span><strong>$${amount.toFixed(2)}</strong></div>`;
+      });
+      document.getElementById('weeklyTrend').innerHTML = weeklyHTML || '<div style="color:#999">কোন ডেটা নেই</div>';
+    }
+
+    function createCoupon() {
+      const code = document.getElementById('coupon_code').value.toUpperCase();
+      const discount = parseInt(document.getElementById('coupon_discount').value) || 0;
+      
+      if (!code || discount <= 0 || discount > 100) {
+        alert('বৈধ কোড নাম এবং ছাড় প্রবেশ করুন');
+        return;
+      }
+      
+      let coupons = JSON.parse(localStorage.getItem('pd_coupons') || '[]');
+      coupons.push({id: Date.now(), code: code, discount: discount, created: new Date().toISOString()});
+      localStorage.setItem('pd_coupons', JSON.stringify(coupons));
+      
+      document.getElementById('coupon_code').value = '';
+      document.getElementById('coupon_discount').value = '';
+      renderMarketingCoupons();
+      alert('✅ কোড তৈরি হয়েছে!');
+    }
+
+    function renderMarketingCoupons() {
+      let coupons = JSON.parse(localStorage.getItem('pd_coupons') || '[]');
+      let html = '';
+      coupons.forEach(c => {
+        html += `<div style="padding:8px;background:#f5f5f5;border-radius:8px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center">
+          <div><strong>${c.code}</strong> - <span style="color:#ff5aa2">${c.discount}% ছাড়</span></div>
+          <button class="btn btn-danger" style="padding:4px 8px;font-size:11px" onclick="deleteCoupon('${c.id}')">মুছুন</button>
+        </div>`;
+      });
+      document.getElementById('couponList').innerHTML = html || '<div style="color:#999">কোন অফার কোড নেই</div>';
+      
+      // জনপ্রিয় পণ্য
+      const orders = DB.orders();
+      const productSales = {};
+      orders.forEach(o => {
+        productSales[o.productName] = (productSales[o.productName] || 0) + o.qty;
+      });
+      
+      let popHTML = '';
+      Object.entries(productSales)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 5)
+        .forEach(([name, qty]) => {
+          popHTML += `<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #eee"><span>${name}</span><badge class="badge badge-success">${qty} বিক্রয়</badge></div>`;
+        });
+      document.getElementById('popularProducts').innerHTML = popHTML || '<div style="color:#999">কোন ডেটা নেই</div>';
+    }
+
+    function deleteCoupon(id) {
+      let coupons = JSON.parse(localStorage.getItem('pd_coupons') || '[]');
+      coupons = coupons.filter(c => c.id != id);
+      localStorage.setItem('pd_coupons', JSON.stringify(coupons));
+      renderMarketingCoupons();
+    }
+
+    function updateStats() {
+      const orders = DB.orders();
+      const products = DB.products();
+      const today = new Date().toISOString().split('T')[0];
+      
+      document.getElementById('stat1').textContent = orders.length;
+      document.getElementById('stat3').textContent = products.length;
+      document.getElementById('stat2').textContent = orders.filter(o => o.created.startsWith(today)).length;
+      document.getElementById('stat4').textContent = orders.filter(o => o.status.includes('Pending') || o.status.includes('Awaiting')).length;
+    }
+
+    function renderSalesReport() {
+      const orders = DB.orders();
+      
+      // মাসিক বিক্রয়
+      const monthlyData = {};
+      orders.forEach(o => {
+        const d = new Date(o.created);
+        const month = d.toLocaleString('bn-BD', {month: 'short', year: 'numeric'});
+        monthlyData[month] = (monthlyData[month] || 0) + 1;
+      });
+      
+      let html = '';
+      Object.entries(monthlyData).forEach(([m, c]) => {
+        html += `<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #eee"><span>${m}</span><strong style="color:#ff5aa2">${c}</strong></div>`;
+      });
+      document.getElementById('monthlySalesContent').innerHTML = html || '<div style="color:#999;text-align:center;padding:20px">কোন ডেটা নেই</div>';
+      
+      // পেমেন্ট পদ্ধতি
+      const paymentData = {};
+      orders.forEach(o => {
+        paymentData[o.payment] = (paymentData[o.payment] || 0) + 1;
+      });
+      
+      html = '';
+      Object.entries(paymentData).forEach(([m, c]) => {
+        html += `<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #eee"><span>${m}</span><strong style="color:#ff5aa2">${c}</strong></div>`;
+      });
+      document.getElementById('paymentMethodsContent').innerHTML = html || '<div style="color:#999;text-align:center;padding:20px">কোন ডেটা নেই</div>';
+      
+      // জনপ্রিয় পণ্য
+      const productSales = {};
+      orders.forEach(o => {
+        productSales[o.productName] = (productSales[o.productName] || 0) + o.qty;
+      });
+      
+      html = '';
+      Object.entries(productSales)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 5)
+        .forEach(([name, qty]) => {
+          html += `<div style="padding:8px;background:#f5f5f5;border-radius:8px;margin-bottom:8px;display:flex;justify-content:space-between"><span>${name}</span><span class="badge badge-success">${qty}</span></div>`;
+        });
+      document.getElementById('topProducts').innerHTML = html || '<div style="color:#999;text-align:center;padding:20px">কোন ডেটা নেই</div>';
+    }
+
+    function renderCustomers() {
+      const orders = DB.orders();
+      const customerMap = {};
+      
+      orders.forEach(o => {
+        const name = o.userName || o.email || 'Guest';
+        if (!customerMap[name]) {
+          customerMap[name] = {
+            name: name,
+            email: o.email || '—',
+            phone: o.phone || '—',
+            orders: 0,
+            total: 0
+          };
+        }
+        customerMap[name].orders += 1;
+        customerMap[name].total += o.converted_total || 0;
+      });
+      
+      let html = '';
+      Object.values(customerMap).forEach(c => {
+        html += `<tr><td>${c.name}</td><td>${c.email}</td><td>${c.phone}</td><td>${c.orders}</td><td><strong style="color:#ff5aa2">$${c.total.toFixed(2)}</strong></td></tr>`;
+      });
+      
+      document.getElementById('customersList').innerHTML = html || '<tr><td colspan="5" style="text-align:center;color:#999;padding:20px">কোন গ্রাহক নেই</td></tr>';
+    }
+
+    window.addEventListener('load', () => {
+      if (isAdmin()) {
+        document.getElementById('loginPanel').style.display = 'none';
+        document.getElementById('dashboardPanel').style.display = 'block';
+        updateAdminTexts();
+        updateStats();
+        renderAdminProducts();
+        renderAdminOrders();
+        renderSalesReport();
+        renderCustomers();
+        renderInventory();
+        renderFinance();
+        renderMarketingCoupons();
+        setInterval(updateStats, 5000);
+      } else {
+        document.getElementById('loginPanel').style.display = 'flex';
+        document.getElementById('dashboardPanel').style.display = 'none';
+        updateAdminTexts();
+      }
+    });
+  </script>
+
+  <!-- Firebase Config এবং Initialization -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+  <script src="firebase-config.js"></script>
+  <script>
+    // Firebase Initialize করুন
+    if(window.FIREBASE_CONFIG && window.firebase){
+      try {
+        firebase.initializeApp(window.FIREBASE_CONFIG);
+      } catch(e) {
+        console.warn('Firebase already initialized');
+      }
+    }
+  </script>
+</body>
+</html>

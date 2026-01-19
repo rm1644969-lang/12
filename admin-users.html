@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ইউজার ম্যানেজমেন্ট - PinkDrop</title>
+  <style>
+    :root {
+      --pink: #ff5aa2;
+      --accent: #ff77b3;
+      --muted: #ffd2ea;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: Inter, system-ui, Arial;
+      background: linear-gradient(135deg, #fff #ffe8f5);
+      color: #111;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    header {
+      background: linear-gradient(90deg, var(--pink), var(--accent));
+      color: #fff;
+      padding: 20px;
+      border-radius: 12px;
+      margin-bottom: 30px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 24px;
+    }
+
+    .back-btn {
+      background: rgba(255, 255, 255, 0.2);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      padding: 8px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      text-decoration: none;
+      font-weight: 700;
+      transition: all 0.2s;
+    }
+
+    .back-btn:hover {
+      background: rgba(255, 255, 255, 0.3);
+      transform: translateY(-2px);
+    }
+
+    .section {
+      background: #fff;
+      border-radius: 12px;
+      padding: 24px;
+      margin-bottom: 24px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    }
+
+    .section h2 {
+      margin: 0 0 20px 0;
+      color: var(--pink);
+      font-size: 20px;
+      border-bottom: 2px solid var(--muted);
+      padding-bottom: 12px;
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 6px;
+      font-weight: 700;
+      color: #333;
+      font-size: 14px;
+    }
+
+    input[type="text"],
+    input[type="password"],
+    input[type="email"] {
+      width: 100%;
+      padding: 12px;
+      border: 2px solid #ffe8f5;
+      border-radius: 8px;
+      font-size: 14px;
+      background: #fff;
+      color: #111;
+      transition: all 0.2s;
+    }
+
+    input[type="text"]:focus,
+    input[type="password"]:focus,
+    input[type="email"]:focus {
+      border-color: var(--pink);
+      box-shadow: 0 0 12px rgba(255, 90, 162, 0.2);
+      outline: none;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    button {
+      padding: 12px 20px;
+      border: none;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-size: 14px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--pink), var(--accent));
+      color: #fff;
+      width: 100%;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 16px rgba(255, 90, 162, 0.3);
+    }
+
+    .btn-primary:active {
+      transform: translateY(0);
+    }
+
+    .btn-danger {
+      background: #e74c3c;
+      color: #fff;
+      padding: 6px 12px;
+      font-size: 12px;
+    }
+
+    .btn-danger:hover {
+      background: #c0392b;
+    }
+
+    .btn-secondary {
+      background: #eee;
+      color: #333;
+      margin-top: 8px;
+    }
+
+    .btn-secondary:hover {
+      background: #ddd;
+    }
+
+    .message {
+      padding: 12px 16px;
+      border-radius: 8px;
+      margin-bottom: 16px;
+      font-weight: 600;
+      display: none;
+    }
+
+    .message.success {
+      background: #d4edda;
+      color: #155724;
+      border: 1px solid #c3e6cb;
+      display: block;
+    }
+
+    .message.error {
+      background: #f8d7da;
+      color: #721c24;
+      border: 1px solid #f5c6cb;
+      display: block;
+    }
+
+    .users-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .users-table th {
+      background: var(--muted);
+      color: #111;
+      padding: 12px;
+      text-align: left;
+      font-weight: 700;
+      border: 1px solid #ffe8f5;
+    }
+
+    .users-table td {
+      padding: 12px;
+      border: 1px solid #ffe8f5;
+    }
+
+    .users-table tr:nth-child(even) {
+      background: #fff;
+    }
+
+    .users-table tr:nth-child(odd) {
+      background: #fffbfe;
+    }
+
+    .user-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .badge.active {
+      background: #d4edda;
+      color: #155724;
+    }
+
+    .badge.inactive {
+      background: #f8d7da;
+      color: #721c24;
+    }
+
+    .loading {
+      text-align: center;
+      color: var(--pink);
+      font-weight: 700;
+      padding: 20px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px;
+      color: #999;
+    }
+
+    .empty-state-icon {
+      font-size: 48px;
+      margin-bottom: 12px;
+    }
+
+    @media (max-width: 640px) {
+      .form-row {
+        grid-template-columns: 1fr;
+      }
+
+      header {
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      header h1 {
+        font-size: 20px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>👥 ইউজার ম্যানেজমেন্ট</h1>
+      <a href="admin.html" class="back-btn">← ড্যাশবোর্ডে ফিরুন</a>
+    </header>
+
+    <!-- নতুন ইউজার তৈরি করুন -->
+    <div class="section">
+      <h2>➕ নতুন ইউজার তৈরি করুন</h2>
+      
+      <div id="createMessage" class="message"></div>
+
+      <div class="form-group">
+        <label for="newUsername">ইউজারনেম:</label>
+        <input type="text" id="newUsername" placeholder="যেমন: ratan, admin, seller1" />
+      </div>
+
+      <div class="form-group">
+        <label for="newPassword">পাসওয়ার্ড:</label>
+        <input type="password" id="newPassword" placeholder="শক্তিশালী পাসওয়ার্ড তৈরি করুন" />
+      </div>
+
+      <div class="form-group">
+        <label for="newEmail">ইমেইল (ঐচ্ছিক):</label>
+        <input type="email" id="newEmail" placeholder="যেমন: ratan@example.com" />
+      </div>
+
+      <button class="btn-primary" onclick="createUser()">✓ ইউজার তৈরি করুন</button>
+    </div>
+
+    <!-- সব ইউজারের তালিকা -->
+    <div class="section">
+      <h2>📋 সব ইউজার</h2>
+      
+      <div id="usersLoading" class="loading">লোড হচ্ছে...</div>
+      <div id="usersContainer" style="display: none;">
+        <table class="users-table" id="usersTable">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>ইউজারনেম</th>
+              <th>ইমেইল</th>
+              <th>স্ট্যাটাস</th>
+              <th>তৈরির তারিখ</th>
+              <th>অ্যাকশন</th>
+            </tr>
+          </thead>
+          <tbody id="usersList">
+          </tbody>
+        </table>
+      </div>
+
+      <div id="emptyState" class="empty-state" style="display: none;">
+        <div class="empty-state-icon">👤</div>
+        <h3>কোনো ইউজার নেই</h3>
+        <p>উপরের ফর্ম দিয়ে নতুন ইউজার তৈরি করুন</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase Scripts -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+  <script src="firebase-config.js"></script>
+
+  <script>
+    let db = null;
+
+    // Firebase Initialize করুন
+    window.addEventListener('load', function() {
+      if (window.FIREBASE_CONFIG && window.firebase) {
+        try {
+          firebase.initializeApp(window.FIREBASE_CONFIG);
+          db = firebase.database();
+          console.log('Firebase initialized');
+          loadUsers();
+        } catch (e) {
+          console.error('Firebase error:', e);
+        }
+      }
+    });
+
+    // সব ইউজার লোড করুন
+    async function loadUsers() {
+      if (!db) return;
+
+      try {
+        const snapshot = await db.ref('users').once('value');
+        const data = snapshot.val() || {};
+        const users = Object.entries(data).map(([id, user]) => ({
+          id,
+          ...user
+        }));
+
+        const usersList = document.getElementById('usersList');
+        const usersLoading = document.getElementById('usersLoading');
+        const usersContainer = document.getElementById('usersContainer');
+        const emptyState = document.getElementById('emptyState');
+
+        usersLoading.style.display = 'none';
+
+        if (users.length === 0) {
+          usersContainer.style.display = 'none';
+          emptyState.style.display = 'block';
+        } else {
+          usersList.innerHTML = '';
+          users.forEach((user, index) => {
+            const row = document.createElement('tr');
+            const createdDate = user.createdAt ? new Date(user.createdAt).toLocaleDateString('bn-BD') : 'N/A';
+            const isActive = user.activeSession ? 'সক্রিয়' : 'নিষ্ক্রিয়';
+            const badgeClass = user.activeSession ? 'active' : 'inactive';
+
+            row.innerHTML = `
+              <td>${index + 1}</td>
+              <td><strong>${user.username || 'N/A'}</strong></td>
+              <td>${user.email || '—'}</td>
+              <td><span class="badge ${badgeClass}">${isActive}</span></td>
+              <td>${createdDate}</td>
+              <td>
+                <div class="user-actions">
+                  <button class="btn-danger" onclick="deleteUser('${user.id}')">🗑️ মুছুন</button>
+                </div>
+              </td>
+            `;
+            usersList.appendChild(row);
+          });
+          usersContainer.style.display = 'block';
+          emptyState.style.display = 'none';
+        }
+      } catch (error) {
+        console.error('Error loading users:', error);
+      }
+    }
+
+    // নতুন ইউজার তৈরি করুন
+    async function createUser() {
+      const username = document.getElementById('newUsername').value.trim();
+      const password = document.getElementById('newPassword').value.trim();
+      const email = document.getElementById('newEmail').value.trim();
+      const messageDiv = document.getElementById('createMessage');
+
+      // Validation
+      if (!username) {
+        showMessage(messageDiv, 'ইউজারনেম প্রয়োজন', 'error');
+        return;
+      }
+
+      if (!password) {
+        showMessage(messageDiv, 'পাসওয়ার্ড প্রয়োজন', 'error');
+        return;
+      }
+
+      if (password.length < 6) {
+        showMessage(messageDiv, 'পাসওয়ার্ড কমপক্ষে ৬ অক্ষর দীর্ঘ হতে হবে', 'error');
+        return;
+      }
+
+      if (!db) {
+        showMessage(messageDiv, 'Firebase সংযোগ ব্যর্থ', 'error');
+        return;
+      }
+
+      try {
+        // Check if username already exists
+        const snapshot = await db.ref('users').once('value');
+        const users = snapshot.val() || {};
+
+        for (const id in users) {
+          if (users[id].username === username) {
+            showMessage(messageDiv, '❌ এই ইউজারনেম ইতিমধ্যে বিদ্যমান!', 'error');
+            return;
+          }
+        }
+
+        // Create new user
+        const newUserRef = db.ref('users').push();
+        const userId = newUserRef.key;
+
+        await newUserRef.set({
+          username: username,
+          password: password,
+          email: email || null,
+          createdAt: new Date().toISOString(),
+          activeSession: null
+        });
+
+        showMessage(messageDiv, `✓ ইউজার সফলভাবে তৈরি হয়েছে! (ID: ${userId})`, 'success');
+
+        // Clear form
+        document.getElementById('newUsername').value = '';
+        document.getElementById('newPassword').value = '';
+        document.getElementById('newEmail').value = '';
+
+        // Reload users list
+        await loadUsers();
+      } catch (error) {
+        console.error('Error creating user:', error);
+        showMessage(messageDiv, `❌ ত্রুটি: ${error.message}`, 'error');
+      }
+    }
+
+    // ইউজার মুছুন
+    async function deleteUser(userId) {
+      if (!confirm('এই ইউজারটি মুছতে চান?')) {
+        return;
+      }
+
+      if (!db) return;
+
+      try {
+        await db.ref('users/' + userId).remove();
+        showMessage(document.getElementById('createMessage'), '✓ ইউজার সফলভাবে মুছে দেওয়া হয়েছে', 'success');
+        await loadUsers();
+      } catch (error) {
+        console.error('Error deleting user:', error);
+        showMessage(document.getElementById('createMessage'), `❌ ত্রুটি: ${error.message}`, 'error');
+      }
+    }
+
+    // বার্তা দেখান
+    function showMessage(element, message, type) {
+      element.className = 'message ' + type;
+      element.textContent = message;
+      element.style.display = 'block';
+
+      // 5 সেকেন্ডে লুকান
+      setTimeout(() => {
+        element.style.display = 'none';
+      }, 5000);
+    }
+  </script>
+</body>
+</html>
